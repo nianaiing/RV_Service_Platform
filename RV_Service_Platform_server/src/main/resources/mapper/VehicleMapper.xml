@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.auggie.rv_platform.mapper.VehicleMapper">
+
+    <resultMap id="VehicleResultMap" type="Vehicle">
+        <id property="vehicleId" column="vehicle_id"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="brand" column="brand"/>
+        <result property="model" column="model"/>
+        <result property="vehicleType" column="vehicle_type"/>
+        <result property="year" column="year"/>
+        <result property="licensePlate" column="license_plate"/>
+        <result property="vehicleSize" column="vehicle_size"/>
+        <result property="fuelType" column="fuel_type"/>
+        <result property="transmission" column="transmission"/>
+        <result property="dailyPrice" column="daily_price"/>
+        <result property="description" column="description"/>
+        <result property="features" column="features"/>
+        <result property="address" column="address"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findBySearch" resultMap="VehicleResultMap">
+        SELECT vehicle_id, owner_id, brand, model, vehicle_type, year,
+        license_plate, vehicle_size, fuel_type, transmission,
+        daily_price, description, features, address, status, created_at, updated_at
+        FROM vehicles
+        WHERE 1 = 1
+        <if test="ownerId != null">
+            AND owner_id = #{ownerId}
+        </if>
+        <if test="brand != null and brand != ''">
+            AND (brand LIKE CONCAT('%', #{brand}, '%') OR model LIKE CONCAT('%', #{brand}, '%'))
+        </if>
+        <if test="licensePlate != null and licensePlate != ''">
+            AND license_plate LIKE CONCAT('%', #{licensePlate}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findById" resultMap="VehicleResultMap">
+        SELECT vehicle_id, owner_id, brand, model, vehicle_type, year,
+            license_plate, vehicle_size, fuel_type, transmission,
+            daily_price, description, features, address, status, created_at, updated_at
+        FROM vehicles
+        WHERE vehicle_id = #{vehicleId}
+    </select>
+
+    <insert id="insertVehicle" parameterType="Vehicle" useGeneratedKeys="true" keyProperty="vehicle.vehicleId">
+        INSERT INTO vehicles (
+            owner_id, brand, model, vehicle_type, year, license_plate,
+            vehicle_size, fuel_type, transmission, daily_price,
+            description, features, address, status, created_at, updated_at
+        ) VALUES (
+                     #{vehicle.ownerId}, #{vehicle.brand}, #{vehicle.model}, #{vehicle.vehicleType},
+                     #{vehicle.year}, #{vehicle.licensePlate}, #{vehicle.vehicleSize},
+                     #{vehicle.fuelType}, #{vehicle.transmission}, #{vehicle.dailyPrice},
+                     #{vehicle.description}, #{vehicle.features}, #{vehicle.address},
+                     #{vehicle.status}, NOW(), NOW()
+                 )
+    </insert>
+
+    <update id="updateById" parameterType="Vehicle">
+        UPDATE vehicles
+        <set>
+            <if test="vehicle.brand != null">brand = #{vehicle.brand},</if>
+            <if test="vehicle.model != null">model = #{vehicle.model},</if>
+            <if test="vehicle.vehicleType != null">vehicle_type = #{vehicle.vehicleType},</if>
+            <if test="vehicle.year != null">year = #{vehicle.year},</if>
+            <if test="vehicle.licensePlate != null">license_plate = #{vehicle.licensePlate},</if>
+            <if test="vehicle.vehicleSize != null">vehicle_size = #{vehicle.vehicleSize},</if>
+            <if test="vehicle.fuelType != null">fuel_type = #{vehicle.fuelType},</if>
+            <if test="vehicle.transmission != null">transmission = #{vehicle.transmission},</if>
+            <if test="vehicle.dailyPrice != null">daily_price = #{vehicle.dailyPrice},</if>
+            <if test="vehicle.description != null">description = #{vehicle.description},</if>
+            <if test="vehicle.features != null">features = #{vehicle.features},</if>
+            <if test="vehicle.address != null">address = #{vehicle.address},</if>
+            <if test="vehicle.status != null">status = #{vehicle.status},</if>
+            updated_at = NOW()
+        </set>
+        WHERE vehicle_id = #{vehicle.vehicleId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM vehicles WHERE vehicle_id = #{vehicleId}
+    </delete>
+
+    <select id="findByStatus" resultType="map">
+        SELECT * FROM vehicles WHERE status = #{status}
+    </select>
+
+    <select id="findPendingVehicle" resultType="map">
+        SELECT v.vehicle_id as id, 'vehicle' as type, u.real_name as applicant_name,
+               u.role as applicant_type, v.created_at as submit_time,
+               CONCAT(v.brand, ' ', v.model) as content
+        FROM vehicles v
+                 JOIN users u ON v.owner_id = u.user_id
+        WHERE v.status = 'pending'
+        ORDER BY v.created_at DESC
+    </select>
+
+    <select id="findRentableBySearch" resultType="Vehicle">
+        SELECT * FROM vehicles
+        WHERE status = 'active'
+        <if test="vehicleType != null and vehicleType != ''">
+            AND vehicle_type = #{vehicleType}
+        </if>
+        <if test="brand != null and brand != ''">
+            AND brand LIKE CONCAT('%', #{brand}, '%')
+        </if>
+        <if test="fuelType != null and fuelType != ''">
+            AND fuel_type = #{fuelType}
+        </if>
+        <if test="minPrice != null">
+            AND daily_price &gt;= #{minPrice}
+        </if>
+        <if test="maxPrice != null">
+            AND daily_price &lt;= #{maxPrice}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findBySearchWithOwner" resultMap="VehicleResultMap">
+        SELECT v.*, u.real_name as owner_name, u.phone as owner_phone
+        FROM vehicles v
+        JOIN users u ON v.owner_id = u.user_id
+        WHERE 1 = 1
+        <if test="status != null and status != ''">
+            AND v.status = #{status}
+        </if>
+        <if test="ownerInfo != null and ownerInfo != ''">
+            AND (u.real_name LIKE CONCAT('%', #{ownerInfo}, '%') OR u.phone LIKE CONCAT('%', #{ownerInfo}, '%'))
+        </if>
+        ORDER BY v.created_at DESC
+    </select>
+
+
+</mapper>

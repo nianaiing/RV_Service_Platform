@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.auggie.rv_platform.mapper.UserMapper">
+
+    <resultMap id="UserResultMap" type="com.auggie.rv_platform.entity.User">
+        <id property="userId" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="email" column="email"/>
+        <result property="phone" column="phone"/>
+        <result property="role" column="role"/>
+        <result property="realName" column="real_name"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insertUser" parameterType="com.auggie.rv_platform.entity.User"
+            useGeneratedKeys="true" keyProperty="user.userId" keyColumn="user_id">
+        INSERT INTO users
+        (username, password, email, phone, role, real_name, id_card, avatar_url, status, created_at, updated_at)
+        VALUES
+            (#{user.username}, #{user.password}, #{user.email}, #{user.phone}, #{user.role},
+             #{user.realName}, #{user.idCard}, #{user.avatarUrl}, #{user.status}, NOW(), NOW())
+    </insert>
+
+</mapper>

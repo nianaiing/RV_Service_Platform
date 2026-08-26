@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.auggie.rv_platform.mapper.ParkingReviewMapper">
+    <resultMap id="ParkingReviewResultMap" type="ParkingReview">
+        <id property="reviewId" column="review_id"/>
+        <result property="parkingId" column="parking_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="rating" column="rating"/>
+        <result property="comment" column="comment"/>
+        <result property="experience" column="experience"/>
+        <result property="visitDate" column="visit_date"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insertReview" parameterType="ParkingReview" useGeneratedKeys="true" keyProperty="review.reviewId">
+        INSERT INTO parking_reviews
+        (parking_id, user_id, rating, comment, experience, visit_date, created_at)
+        VALUES
+            (#{review.parkingId}, #{review.userId}, #{review.rating}, #{review.comment},
+             #{review.experience}, #{review.visitDate}, NOW())
+    </insert>
+
+    <select id="findByParkingId" resultMap="ParkingReviewResultMap">
+        SELECT pr.*, u.username as reviewer_name
+        FROM parking_reviews pr
+                 LEFT JOIN users u ON pr.user_id = u.user_id
+        WHERE pr.parking_id = #{parkingId}
+        ORDER BY pr.created_at DESC
+    </select>
+
+    <select id="findByUserId" resultMap="ParkingReviewResultMap">
+        SELECT * FROM parking_reviews WHERE user_id = #{userId} ORDER BY created_at DESC
+    </select>
+
+    <select id="getAverageRating" resultType="Double">
+        SELECT AVG(rating) FROM parking_reviews WHERE parking_id = #{parkingId}
+    </select>
+</mapper>

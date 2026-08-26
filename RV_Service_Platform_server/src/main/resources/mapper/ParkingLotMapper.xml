@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.auggie.rv_platform.mapper.ParkingLotMapper">
+    <resultMap id="ParkingLotResultMap" type="ParkingLot">
+        <id property="parkingId" column="parking_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="name" column="name"/>
+        <result property="address" column="address"/>
+        <result property="description" column="description"/>
+        <result property="facilities" column="facilities"/>
+        <result property="openingHours" column="opening_hours"/>
+        <result property="feeInfo" column="fee_info"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insertParkingLot" parameterType="ParkingLot" useGeneratedKeys="true" keyProperty="parking.parkingId">
+        INSERT INTO parking_lots
+        (user_id, name, address, description, facilities, opening_hours, fee_info, status, created_at, updated_at)
+        VALUES
+            (#{parking.userId}, #{parking.name}, #{parking.address}, #{parking.description},
+             #{parking.facilities}, #{parking.openingHours}, #{parking.feeInfo},
+             #{parking.status}, NOW(), NOW())
+    </insert>
+
+    <update id="updateById" parameterType="ParkingLot">
+        UPDATE parking_lots
+        <set>
+            <if test="parking.name != null">name = #{parking.name},</if>
+            <if test="parking.address != null">address = #{parking.address},</if>
+            <if test="parking.description != null">description = #{parking.description},</if>
+            <if test="parking.facilities != null">facilities = #{parking.facilities},</if>
+            <if test="parking.openingHours != null">opening_hours = #{parking.openingHours},</if>
+            <if test="parking.feeInfo != null">fee_info = #{parking.feeInfo},</if>
+            <if test="parking.status != null">status = #{parking.status},</if>
+            updated_at = NOW()
+        </set>
+        WHERE parking_id = #{parking.parkingId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM parking_lots WHERE parking_id = #{parkingId}
+    </delete>
+
+    <select id="findById" resultMap="ParkingLotResultMap">
+        SELECT
+            p.*,
+            u.username as upload_user_name
+        FROM parking_lots p
+                 LEFT JOIN users u ON p.user_id = u.user_id
+        WHERE p.parking_id = #{parkingId}
+    </select>
+
+    <select id="findAll" resultMap="ParkingLotResultMap">
+        SELECT p.*, u.username as upload_user_name, pi.image_url as primary_image
+        FROM parking_lots p
+        LEFT JOIN users u ON p.user_id = u.user_id
+        LEFT JOIN parking_images pi ON p.parking_id = pi.parking_id
+        <where>
+            <if test="status != null and status != ''">
+                AND p.status = #{status}
+            </if>
+        </where>
+        ORDER BY p.created_at DESC
+    </select>
+
+    <select id="findByUserId" resultMap="ParkingLotResultMap">
+        SELECT * FROM parking_lots WHERE user_id = #{userId} ORDER BY created_at DESC
+    </select>
+
+    <select id="searchParkings" resultMap="ParkingLotResultMap">
+        SELECT p.*, u.username as upload_user_name
+        FROM parking_lots p
+        LEFT JOIN users u ON p.user_id = u.user_id
+        WHERE p.status = 'approved'
+        <if test="params.name != null and params.name != ''">
+            AND p.name LIKE CONCAT('%', #{params.name}, '%')
+        </if>
+        <if test="params.address != null and params.address != ''">
+            AND p.address LIKE CONCAT('%', #{params.address}, '%')
+        </if>
+        <if test="params.facilities != null and params.facilities != ''">
+            AND p.facilities LIKE CONCAT('%', #{params.facilities}, '%')
+        </if>
+        ORDER BY p.created_at DESC
+    </select>
+
+    <update id="updateStatus">
+        UPDATE parking_lots SET status = #{status}, updated_at = NOW() WHERE parking_id = #{parkingId}
+    </update>
+
+    <select id="findPendingParking" resultType="map">
+        SELECT p.parking_id          AS id,
+               'parking'             AS type,
+               u.real_name           AS applicant_name,
+               u.role                AS applicant_type,
+               p.created_at          AS submit_time,
+               p.name                AS content
+        FROM parking_lots p
+                 JOIN users u ON p.user_id = u.user_id
+        WHERE p.status = 'pending'
+        ORDER BY p.created_at DESC
+    </select>
+</mapper>

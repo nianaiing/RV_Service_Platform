@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.auggie.rv_platform.mapper.ParkingImageMapper">
+    <insert id="insert" parameterType="ParkingImage" useGeneratedKeys="true" keyProperty="image.imageId">
+        INSERT INTO parking_images (parking_id, image_url, upload_time)
+        VALUES (#{image.parkingId}, #{image.imageUrl}, NOW())
+    </insert>
+
+    <delete id="deleteByParkingId">
+        DELETE FROM parking_images WHERE parking_id = #{parkingId}
+    </delete>
+
+    <delete id="deleteById">
+        DELETE FROM parking_images WHERE image_id = #{imageId}
+    </delete>
+
+    <select id="findByParkingId" resultType="com.auggie.rv_platform.entity.ParkingImage">
+        SELECT * FROM parking_images WHERE parking_id = #{parkingId} ORDER BY upload_time DESC
+    </select>
+</mapper>

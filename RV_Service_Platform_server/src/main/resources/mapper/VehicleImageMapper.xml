@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.auggie.rv_platform.mapper.VehicleImageMapper">
+
+    <resultMap id="VehicleImageResultMap" type="com.auggie.rv_platform.entity.VehicleImage">
+        <id property="imageId" column="image_id"/>
+        <result property="vehicleId" column="vehicle_id"/>
+        <result property="imageUrl" column="image_url"/>
+        <result property="isPrimary" column="is_primary"/>
+        <result property="uploadTime" column="upload_time"/>
+    </resultMap>
+
+    <select id="findByVehicleId" resultMap="VehicleImageResultMap">
+        SELECT image_id, vehicle_id, image_url, is_primary, upload_time
+        FROM vehicle_images
+        WHERE vehicle_id = #{vehicleId}
+        ORDER BY is_primary DESC, upload_time DESC
+    </select>
+
+    <select id="findPrimary" resultMap="VehicleImageResultMap">
+        SELECT image_id, vehicle_id, image_url, is_primary, upload_time
+        FROM vehicle_images
+        WHERE vehicle_id = #{vehicleId} AND is_primary = TRUE
+            LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="VehicleImage" useGeneratedKeys="true" keyProperty="image.imageId">
+        INSERT INTO vehicle_images (vehicle_id, image_url, is_primary, upload_time)
+        VALUES (#{image.vehicleId}, #{image.imageUrl}, #{image.isPrimary}, NOW())
+    </insert>
+
+    <update id="setPrimary">
+        UPDATE vehicle_images SET is_primary = TRUE
+        WHERE image_id = #{imageId} AND vehicle_id = #{vehicleId}
+    </update>
+
+    <update id="clearPrimary">
+        UPDATE vehicle_images SET is_primary = FALSE
+        WHERE vehicle_id = #{vehicleId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM vehicle_images WHERE image_id = #{imageId}
+    </delete>
+
+    <delete id="deleteByVehicleId">
+        DELETE FROM vehicle_images WHERE vehicle_id = #{vehicleId}
+    </delete>
+</mapper>

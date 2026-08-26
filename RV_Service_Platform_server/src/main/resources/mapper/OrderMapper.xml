@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.auggie.rv_platform.mapper.OrderMapper">
+
+    <resultMap id="OrderResultMap" type="com.auggie.rv_platform.entity.Order">
+        <id property="orderId" column="order_id"/>
+        <result property="orderNumber" column="order_number"/>
+        <result property="tenantId" column="tenant_id"/>
+        <result property="vehicleId" column="vehicle_id"/>
+        <result property="startDate" column="start_date"/>
+        <result property="endDate" column="end_date"/>
+        <result property="totalDays" column="total_days"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="orderStatus" column="order_status"/>
+        <result property="pickupLocation" column="pickup_location"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <!-- 创建订单 -->
+    <insert id="insertOrder" parameterType="Order" useGeneratedKeys="true" keyProperty="order.orderId">
+        INSERT INTO orders (
+            order_number, tenant_id, vehicle_id, start_date, end_date,
+            total_days, total_amount, order_status, pickup_location, created_at
+        ) VALUES (
+                     #{order.orderNumber}, #{order.tenantId}, #{order.vehicleId},
+                     #{order.startDate}, #{order.endDate}, #{order.totalDays},
+                     #{order.totalAmount}, #{order.orderStatus}, #{order.pickupLocation}, NOW()
+                 )
+    </insert>
+
+    <!-- 查询租户订单 -->
+    <select id="findByTenantId" resultMap="OrderResultMap">
+        SELECT o.*, v.brand, v.model, v.daily_price,
+               u.real_name as owner_name, u.phone as owner_phone
+        FROM orders o
+                 JOIN vehicles v ON o.vehicle_id = v.vehicle_id
+                 JOIN users u ON v.owner_id = u.user_id
+        WHERE o.tenant_id = #{tenantId}
+        ORDER BY o.created_at DESC
+    </select>
+
+    <!-- 更新支付状态 -->
+    <update id="updatePaymentStatus">
+        UPDATE orders
+        SET order_status = #{status},
+            updated_at = NOW()
+        WHERE order_id = #{orderId}
+    </update>
+
+    <!-- 根据ID查询订单 -->
+    <select id="findByOwnerId" resultMap="OrderResultMap">
+        SELECT o.*, v.brand, v.model, v.daily_price,
+               u.real_name as tenant_name, u.phone as tenant_phone,
+               u.email as tenant_email
+        FROM orders o
+                 JOIN vehicles v ON o.vehicle_id = v.vehicle_id
+                 LEFT JOIN users u ON o.tenant_id = u.user_id  -- 改为LEFT JOIN
+        WHERE v.owner_id = #{ownerId}
+        ORDER BY o.created_at DESC
+    </select>
+
+    <delete id="deleteByVehicleId">
+        DELETE FROM orders WHERE vehicle_id = #{vehicleId}
+    </delete>
+
+    <!-- 管理员查询所有订单 -->
+    <select id="findAllOrders" resultMap="OrderResultMap">
+        SELECT o.*, v.brand, v.model, v.daily_price,
+               u.real_name as tenant_name, u.phone as tenant_phone,
+               ow.real_name as owner_name, ow.phone as owner_phone,
+               ow.user_id as owner_id
+        FROM orders o
+                 JOIN vehicles v ON o.vehicle_id = v.vehicle_id
+                 LEFT JOIN users u ON o.tenant_id = u.user_id  -- 改为LEFT JOIN
+                 LEFT JOIN users ow ON v.owner_id = ow.user_id -- 改为LEFT JOIN
+        ORDER BY o.created_at DESC
+    </select>
+    <delete id="deleteById">
+        DELETE FROM orders WHERE order_id = #{orderId}
+    </delete>
+
+    <!-- 分页数据 -->
+    <select id="searchOrders" resultMap="OrderResultMap">
+        SELECT o.*, v.brand, v.model, v.daily_price,
+        u.real_name AS tenant_name, u.phone AS tenant_phone,
+        ow.real_name AS owner_name, ow.phone AS owner_phone
+        FROM orders o
+        JOIN vehicles v ON o.vehicle_id = v.vehicle_id
+        JOIN users u ON o.tenant_id = u.user_id
+        JOIN users ow ON v.owner_id = ow.user_id
+        <where>
+            <if test="params.status != null and params.status != ''">AND o.order_status = #{params.status}</if>
+            <if test="params.tenantInfo != null and params.tenantInfo != ''">
+                AND (u.real_name LIKE CONCAT('%',#{params.tenantInfo},'%') OR u.phone LIKE CONCAT('%',#{params.tenantInfo},'%'))
+            </if>
+            <if test="params.vehicleInfo != null and params.vehicleInfo != ''">
+                AND (v.brand LIKE CONCAT('%',#{params.vehicleInfo},'%') OR v.model LIKE CONCAT('%',#{params.vehicleInfo},'%'))
+            </if>
+        </where>
+        ORDER BY o.created_at DESC
+        LIMIT #{offset},#{limit}
+    </select>
+
+    <!-- 总条数 -->
+    <select id="countOrders" resultType="int">
+        SELECT COUNT(*)
+        FROM orders o
+        JOIN vehicles v ON o.vehicle_id = v.vehicle_id
+        JOIN users u ON o.tenant_id = u.user_id
+        JOIN users ow ON v.owner_id = ow.user_id
+        <where>
+            <if test="params.status != null and params.status != ''">AND o.order_status = #{params.status}</if>
+            <if test="params.tenantInfo != null and params.tenantInfo != ''">
+                AND (u.real_name LIKE CONCAT('%',#{params.tenantInfo},'%') OR u.phone LIKE CONCAT('%',#{params.tenantInfo},'%'))
+            </if>
+            <if test="params.vehicleInfo != null and params.vehicleInfo != ''">
+                AND (v.brand LIKE CONCAT('%',#{params.vehicleInfo},'%') OR v.model LIKE CONCAT('%',#{params.vehicleInfo},'%'))
+            </if>
+        </where>
+    </select>
+</mapper>
